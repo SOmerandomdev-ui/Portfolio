@@ -1,20 +1,41 @@
-<<<<<<< HEAD
-# React + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-=======
 # Portfolio
->>>>>>> c336d6bf5fc75aa30679a90d11a315bd6c7c5bf6
+
+Interactive 3D personal site. A live solar system sits behind glass UI panels, and each section of the site maps to a planet you fly toward as you navigate.
+
+## Features
+
+- Six routes: Home, About, Projects, Skills, Education, and Contact
+- Three.js solar system via React Three Fiber, with camera lerp, scroll-to-zoom, and bloom on the starfield
+- Glass-style panels and Framer Motion project cards
+- Projects page with expandable cards and a modal linking to live Odin Project builds
+- Contact page with email copy, GitHub, LinkedIn, and resume download
+
+## Tech stack
+
+- React 19, Vite, React Router
+- Tailwind CSS
+- Three.js, React Three Fiber, Drei, postprocessing
+- Framer Motion, Lucide, React Icons
+
+## Getting started
+
+```bash
+cd Portfolio
+npm install
+npm run dev
+```
+
+Open the URL Vite prints (usually `http://localhost:5173`).
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the local Vite server |
+| `npm run build` | Production build |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+
+## Demo
+
+- https://dionmachado-portfolio.vercel.app/
