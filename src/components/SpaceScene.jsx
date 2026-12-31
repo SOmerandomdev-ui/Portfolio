@@ -1,9 +1,9 @@
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
 import { Suspense, memo, useMemo, useRef, useEffect, useState } from "react";
 import * as THREE from "three";
-import { Stars } from "@react-three/drei";
+import { Stars, useTexture } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
-import { Planet, SunObject } from "./Planets/Earth.jsx"
+import { Planet } from "./Planets/Earth.jsx"
 
 function VisibilityController() {
     const { invalidate, clock } = useThree();
@@ -32,102 +32,85 @@ function VisibilityController() {
     return null;
 }
 
-const Planets = [
-    {name: "Space", place: "Space", position: [0, 320, 0]},
-    {name: "Sun", place: "Home", texture: "/Sun.jpg", size: 5, position: [0, 0, 0], CameraPosition: [-10, 0, 5.5]},
-    {name: "Mercury", place: "About", texture: "/Mercury.jpg", size: 1.9, position: [30, 0, 0]},
-    {name: "Venus", place: "Projects", texture: "/Venus.jpg", size: 1.7, position: [55.4, 0, 0]},
-    {name: "Earth", place: "Skills", texture: "/Earth.jpg", size: 2.1, position: [76.9, 0, 0]},
-    {name: "Mars", place: "Education", texture: "/Mars.jpg", size: 2, position: [116.9, 0, 0]},
-    {name: "Jupiter", place: "Contact", texture: "/Jupiter.jpg", size: 4, position: [170, 0, 0]},
-    {name: "Saturn", texture: "/Saturn.jpg", size: 3.8, position: [240, 0, 0]},
-    {name: "Uranus", texture: "/Uranus.jpg", size: 3.1, position: [310, 0, 0]},
-    {name: "Neptune", texture: "/Neptune.jpg", size: 2.8, position: [400, 0, 0]}
-]
+const bodies = [
+    { name: "Sun", page: "About", radius: 0, size: 5 },
+    { name: "Mercury", page: "Projects", radius: 30, size: 1.9, speed: 0.02 },
+    { name: "Venus", page: "Skills", radius: 55.4, size: 1.7, speed: 0.01 },
+    { name: "Earth", page: "Education", radius: 76.9, size: 2.1, speed: 0.005 },
+    { name: "Mars", page: "Contact", radius: 116.9, size: 2, speed: 0.0025 },
+    { name: "Jupiter", radius: 170, size: 4, speed: 0.00125 },
+];
 
-const Space = Planets[0]
-const Sun = Planets[1];
-const Mercury = Planets[2];
-const Venus = Planets[3];
-const Earth = Planets[4];
-const Mars = Planets[5];
-const Jupiter = Planets[6];
-const Saturn = Planets[7]
-const Uranus = Planets[8]
-const Neptune = Planets[9]
+// Keep full textures out of the initial request. Hover, focus and navigation
+// share the same promise, even when the user changes pages rapidly.
+const details = new Map();
+function loadDetail(name) {
+    if (!details.has(name)) {
+        const request = new THREE.TextureLoader().loadAsync(`/${name}.jpg`).then(texture => {
+            texture.colorSpace = THREE.SRGBColorSpace;
+            return texture;
+        }).catch(() => {
+            details.delete(name);
+            return null; // Keep the preview if the request fails.
+        });
+        details.set(name, request);
+    }
+    return details.get(name);
+}
 
-// Scratch objects reused every frame; avoids per-frame Vector3/camera allocations.
-const SPACE_TARGET = new THREE.Vector3(...Space.position);
-const SUN_CAMERA_TARGET = new THREE.Vector3(...Sun.CameraPosition);
+const SPACE_TARGET = new THREE.Vector3(0, 320, 0);
+const SUN_CAMERA_TARGET = new THREE.Vector3(-12, 0, 7);
 const FAR_X = new THREE.Vector3(10000, 0, 0);
 const ORIGIN = new THREE.Vector3(0, 0, 0);
 const scratchTarget = new THREE.Vector3();
-const scratchMatrix = new THREE.Matrix4();
-const scratchQuat = new THREE.Quaternion();
-
-// Computes the quaternion the camera would have if it looked at `lookTarget`
-// from its current position, without cloning the camera.
-function lookAtQuaternion(camera, lookTarget, out) {
-    scratchMatrix.lookAt(camera.position, lookTarget, camera.up);
-    return out.setFromRotationMatrix(scratchMatrix);
-}
-
 function CameraController({ Place, Refs }) {
-    const { camera } = useThree();
+    const previous = useRef(Place);
 
-    useFrame((state, delta) => {
-        let target = null;
-
+    useFrame(({ camera }, delta) => {
         if (Place === "Home") {
-            target = SPACE_TARGET;
-            const rotAlpha = 1 - Math.exp(-3 * delta);
-            camera.quaternion.slerp(lookAtQuaternion(camera, ORIGIN, scratchQuat), rotAlpha);
+            // Home only paints on demand, so settle the camera in one frame.
+            previous.current = "Home";
+            camera.position.copy(SPACE_TARGET);
+            camera.lookAt(ORIGIN);
+            return;
         }
-        else if (Place === "About") {
+
+        let target;
+        if (Place === "About") {
             target = SUN_CAMERA_TARGET;
-            const rotAlpha = 1 - Math.exp(-3 * delta);
-            camera.quaternion.slerp(lookAtQuaternion(camera, FAR_X, scratchQuat), rotAlpha);
-        }
-        else if (Place === "Projects" && Refs.MercuryRef.current) {
-            const position = Refs.MercuryRef.current.position;
-            target = scratchTarget.set(position.x - 10, 0, position.z + 8.5);
-            camera.lookAt(FAR_X);
-        }
-        else if (Place === "Skills" && Refs.VenusRef.current) {
-            const position = Refs.VenusRef.current.position;
-            target = scratchTarget.set(position.x - 15, 0, position.z + 5);
-            camera.lookAt(FAR_X);
-        }
-        else if (Place === "Education" && Refs.EarthRef.current) {
-            const position = Refs.EarthRef.current.position;
-            target = scratchTarget.set(position.x - 10, 0, position.z - 8);
-            camera.lookAt(FAR_X);
-        }
-        else if (Place === "Contact" && Refs.MarsRef.current) {
-            const position = Refs.MarsRef.current.position;
-            target = scratchTarget.set(position.x - 10, 0, position.z - 8);
-            camera.lookAt(FAR_X);
-        }
-
-        if (!target) return;
-
-        if (camera.position.distanceTo(target) > 1) {
-            camera.position.lerp(target, 0.12);
         } else {
-            camera.position.copy(target);
+            const planet = {
+                Projects: Refs.MercuryRef,
+                Skills: Refs.VenusRef,
+                Education: Refs.EarthRef,
+                Contact: Refs.MarsRef,
+            }[Place]?.current;
+            if (!planet) return;
+            const { x, z } = planet.position;
+            const offsetZ = Place === "Projects" ? 8.5 : Place === "Skills" ? 5 : -8;
+            target = scratchTarget.set(x - (Place === "Skills" ? 15 : 10), 0, z + offsetZ);
         }
+
+        // Go directly from Home to the destination. Keep normal planet tracking.
+        if (previous.current === "Home" || camera.position.distanceTo(target) <= 1) {
+            camera.position.copy(target);
+        } else {
+            camera.position.lerp(target, 1 - Math.exp(-7.67 * delta));
+        }
+        previous.current = Place;
+        camera.lookAt(FAR_X);
     });
 
     return null;
 }
-
 const PostFX = memo(function PostFX() {
     return (
-        <EffectComposer>
+        <EffectComposer multisampling={0}>
             <Bloom
                 intensity={1.2}
                 luminanceThreshold={0.3}
                 luminanceSmoothing={0.2}
+                levels={4}
                 mipmapBlur
             />
         </EffectComposer>
@@ -135,127 +118,101 @@ const PostFX = memo(function PostFX() {
 });
 
 
-const SceneContent = memo(function SceneContent({ Refs }) {
-    const { MercuryRef, VenusRef, EarthRef, MarsRef } = Refs;
+const previewUrls = bodies.map(body => `/planet-previews/${body.name}.jpg`);
+
+function SolarSystem({ Refs, focus }) {
+    const previews = useTexture(previewUrls);
+    const { gl, scene, camera } = useThree();
+    const refs = [null, Refs.MercuryRef, Refs.VenusRef, Refs.EarthRef, Refs.MarsRef];
+
+    useEffect(() => {
+        // Compile the actual materials after the preview maps are attached.
+        // Three traverses hidden meshes here without drawing them on Home.
+        if (!gl.compileAsync) return;
+        const compile = () => gl.compileAsync(scene, camera).catch(() => {
+            // The renderer can still compile on first use.
+        });
+        if (window.requestIdleCallback) {
+            const id = window.requestIdleCallback(compile, { timeout: 1200 });
+            return () => window.cancelIdleCallback(id);
+        }
+        const id = window.setTimeout(compile, 200);
+        return () => window.clearTimeout(id);
+    }, [gl, scene, camera]);
+
+    return bodies.map((body, i) => (
+        <Planet
+            key={body.name}
+            body={body}
+            preview={previews[i]}
+            otherref={refs[i]}
+            active={focus >= 0 && (i === focus || i === focus + 1)}
+            focused={i === focus}
+            loadDetail={loadDetail}
+        />
+    ));
+}
+
+const SceneContent = memo(function SceneContent({ Refs, Place }) {
+    const focus = bodies.findIndex(body => body.page === Place);
+    const [bloom] = useState(() => !navigator.connection?.saveData &&
+        !window.matchMedia("(pointer: coarse) and (max-width: 900px)").matches);
+
+    useEffect(() => {
+        if (navigator.connection?.saveData) return;
+        function prefetch(event) {
+            const link = event.target.closest?.("header a[href], #home a[href]");
+            if (!link || link.origin !== location.origin) return;
+            const body = bodies.find(item => item.page === link.pathname.slice(1));
+            if (body) loadDetail(body.name);
+        }
+        document.addEventListener("pointerover", prefetch);
+        document.addEventListener("focusin", prefetch);
+        return () => {
+            document.removeEventListener("pointerover", prefetch);
+            document.removeEventListener("focusin", prefetch);
+        };
+    }, []);
+
     return (
         <>
-            {/* Faint fill so the night side is not pure black. */}
             <ambientLight intensity={0.02} />
-            {/* Only real light source is the Sun: lights exactly one hemisphere of each planet. */}
             <pointLight position={[0, 0, 0]} intensity={3} decay={0} />
-
-            <Stars
-                radius={250}
-                depth={80}
-                count={2500}
-                factor={4}
-                saturation={0}
-                fade
-                speed={2}
-            />
-
+            <Stars radius={250} depth={80} count={2500} factor={4} saturation={0} fade speed={2} />
             <color attach="background" args={["#000107"]} />
-
-            {/* All of the planets */}
-
-            <SunObject
-            size={Sun.size}
-            position={Sun.position}
-            textureurl={Sun.texture}
-            speed={0.001}
-            />
-            <PostFX />
-
-            <Planet
-            size={Mercury.size}
-            anglechange={0.02}
-            position={Mercury.position}
-            textureurl={Mercury.texture}
-            otherref={MercuryRef}
-            speedx={0.004}
-            />
-
-            <Planet
-            size={Venus.size}
-            anglechange={0.01}
-            position={Venus.position}
-            textureurl={Venus.texture}
-            otherref={VenusRef}
-            speedx={0.004}
-            />
-
-            <Planet
-            size={Earth.size}
-            anglechange={0.005}
-            position={Earth.position}
-            textureurl={Earth.texture}
-            otherref={EarthRef}
-            speedx={0.004}
-            speedy={0.005}
-            />
-
-            <Planet
-            size={Mars.size}
-            anglechange={0.0025}
-            position={Mars.position}
-            textureurl={Mars.texture}
-            otherref={MarsRef}
-            speedx={0.004}
-            />
-
-            <Planet
-            size={Jupiter.size}
-            anglechange={0.00125}
-            position={Jupiter.position}
-            textureurl={Jupiter.texture}
-            speedx={0.004}
-            />
-
-            <Planet
-            size={Saturn.size}
-            anglechange={0.0009}
-            position={Saturn.position}
-            textureurl={Saturn.texture}
-            speedx={0.004}
-            />
-
-            <Planet
-            size={Uranus.size}
-            anglechange={0.0005}
-            position={Uranus.position}
-            textureurl={Uranus.texture}
-            speedx={0.004}
-            />
-
-                <Planet
-            size={Neptune.size}
-            anglechange={0.0001}
-            position={Neptune.position}
-            textureurl={Neptune.texture}
-            speedx={0.004}
-            />
+            {focus >= 0 && bloom && <PostFX />}
+            <Suspense fallback={null}>
+                <SolarSystem Refs={Refs} focus={focus} />
+            </Suspense>
         </>
     );
 });
 
-export default function SpaceScene({ Place }) {
+function SpaceScene({ Place }) {
     const MercuryRef = useRef(null);
     const VenusRef = useRef(null);
     const EarthRef = useRef(null);
     const MarsRef = useRef(null);
-    // Stable object so SceneContent's memo never invalidates.
+    // Keep refs stable across route changes.
     const Refs = useMemo(
         () => ({ MercuryRef, VenusRef, EarthRef, MarsRef }),
         [],
     );
 
     return (
-        <Canvas className="h-full w-full" dpr={[1, 1.5]}>
+        <Canvas
+            className="h-full w-full"
+            frameloop={Place === "Home" ? "demand" : "always"}
+            dpr={[1, 1.25]}
+            gl={{ antialias: false }}
+        >
             <VisibilityController />
             <CameraController Place={Place} Refs={Refs} />
             <Suspense fallback={null}>
-                <SceneContent Refs={Refs} />
+                <SceneContent Refs={Refs} Place={Place} />
             </Suspense>
         </Canvas>
     );
-}   
+}
+
+export default memo(SpaceScene);

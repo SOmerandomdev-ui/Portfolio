@@ -1,77 +1,53 @@
-import { useTexture } from "@react-three/drei";
-import { useRef } from "react"
-import * as THREE from "three";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 
-
-export function Planet({position, textureurl, speedx, speedy = 0, size, anglechange = 0.05, otherref = null}) {
-    const texture = useTexture(textureurl);
+export function Planet({ body, preview, otherref, active, focused, loadDetail }) {
     const localRef = useRef(null);
-    const PlanetRef = otherref ?? localRef;
-    const angle1 = useRef(0);
-    const orbitRadius = Math.hypot(position[0], position[2]);
+    const mesh = otherref ?? localRef;
+    const material = useRef(null);
+    const angle = useRef(0);
+    const { name, radius, size, speed } = body;
+    const sun = name === "Sun";
 
-    //Makes the planet spin and rotate
+    useEffect(() => {
+        if (!focused) return;
+        const surface = material.current;
+        let current = true;
+        loadDetail(name).then(texture => {
+            // Both maps use the same shader, so swapping does not recompile it.
+            if (current && texture) surface.map = texture;
+        });
+        return () => {
+            current = false;
+            surface.map = preview;
+        };
+    }, [focused, loadDetail, name, preview]);
+
     useFrame(() => {
-        if (!PlanetRef.current) return;
-        PlanetRef.current.rotation.y += speedx;
-        PlanetRef.current.rotation.z += speedy;
-        angle1.current += 0.5 * anglechange;
-        PlanetRef.current.position.x = Math.cos(angle1.current) * orbitRadius;
-        PlanetRef.current.position.z = Math.sin(angle1.current) * orbitRadius;
+        if (!active || !mesh.current) return;
+        const object = mesh.current;
+        const tilt = sun ? 0.0005 : name === "Earth" ? 0.005 : 0;
+        object.rotation.set(0, object.rotation.y + (sun ? 0.001 : 0.004), object.rotation.z + tilt);
+        if (sun) return;
+        angle.current += 0.5 * speed;
+        object.position.set(Math.cos(angle.current) * radius, 0, Math.sin(angle.current) * radius);
     });
 
     return (
-        //Prop that makes a sphere and colors it 
-        <>
-            <mesh ref={PlanetRef} 
-                position = {position}>
+        <group visible={active}>
+            <mesh ref={mesh} position={[radius, 0, 0]}>
                 <sphereGeometry args={[size, 32, 32]} />
-                <meshStandardMaterial
-                map={texture} />
+                {sun
+                    ? <meshBasicMaterial ref={material} map={preview} />
+                    : <meshStandardMaterial ref={material} map={preview} />}
             </mesh>
-
-            <mesh 
-            position = {[0, 0, 0]}
-            rotation = {[Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[position[0] - 0.1, position[0] + 0.1, 64]} />
-                 <meshBasicMaterial
-                    color="white"
-                    side={THREE.DoubleSide}
-                    transparent
-                    opacity={0.6}
-                 />
-            </mesh>
-        </>
-        
+            {!sun && (
+                <mesh rotation={[Math.PI / 2, 0, 0]}>
+                    <ringGeometry args={[radius - 0.1, radius + 0.1, 64]} />
+                    <meshBasicMaterial color="white" side={THREE.DoubleSide} transparent opacity={0.6} />
+                </mesh>
+            )}
+        </group>
     );
 }
-
-export function SunObject({position, textureurl, speed, size}) {
-    //load textures from three.js 
-    const texture = useTexture(textureurl);
-    const PlanetRef = useRef(null)
-
-    //Makes the planet spin 
-    useFrame(() => {
-        if (!PlanetRef.current) return;
-        PlanetRef.current.rotation.y += speed;
-        PlanetRef.current.rotation.z += speed / 2;
-    });
-
-    return (
-        //Prop that makes a sphere and colors it 
-        <>
-            <mesh ref={PlanetRef} 
-            position = {position}>
-
-                <sphereGeometry args={[size, 32, 32]} />
-                <meshBasicMaterial
-                map={texture} />
-                
-            </mesh>
-        </>
-        
-    );
-}
- 

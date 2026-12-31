@@ -1,0 +1,53 @@
+.home-hero {
+  position: relative;
+  overflow: clip;
+  display: flex;
+  align-items: center;
+  min-height: 100dvh;
+  padding: max(7rem, 14vh) 6vw 4rem;
+  background-color: rgb(2 4 10 / 94%);
+}
+
+.home-black-hole {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform;
+  width: min(54vw, 96vh, 56rem);
+  left: 70.125%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(1.4);
+}
+
+.home-black-hole .disk-glow {
+  filter: drop-shadow(0 0 4px #ff9a4ea6) drop-shadow(0 0 18px #ff904644);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .accretion-stream {
+    animation: orbit-stream linear infinite;
+  }
+}
+
+@keyframes orbit-stream {
+  to { stroke-dashoffset: var(--orbit-end); }
+}
+
+@media (width >= 56rem) {
+  .home-hero > div:not(.home-black-hole) {
+    width: 46vw;
+  }
+}
+
+@media (width < 56rem) {
+  .home-hero {
+
+    --disk-width: min(94vw, 49svh);
+    padding: calc(5rem + var(--disk-width) * 0.625) 5vw 2rem;
+  }
+
+  .home-black-hole {
+    width: var(--disk-width);
+    left: 50%;
+    top: calc(5rem + var(--disk-width) * 0.3125);
+  }
+}

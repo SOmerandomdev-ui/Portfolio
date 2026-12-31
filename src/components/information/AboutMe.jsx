@@ -13,7 +13,7 @@ export default function About() {
       className="relative z-20 flex min-h-dvh items-center justify-end px-5 pb-16 pt-24 md:px-12"
     >
       <div className="glass relative max-w-4xl rounded-2xl p-8 text-white animate-fadein md:p-12">
-        <p className="mb-4 text-sm font-medium uppercase tracking-[0.3em] text-cyan-400">
+        <p className="mb-4 text-sm font-medium uppercase tracking-[0.3em] text-[#EF8E38]">
           About Me
         </p>
 
@@ -45,17 +45,6 @@ export default function About() {
             </p>
           </div>
         </div>
-
-        <ul className="mt-10 flex flex-wrap gap-3">
-          {TAGS.map((tag) => (
-            <li
-              key={tag}
-              className="rounded-full border border-cyan-400/30 bg-cyan-400/5 px-4 py-2 text-sm text-cyan-300"
-            >
-              {tag}
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

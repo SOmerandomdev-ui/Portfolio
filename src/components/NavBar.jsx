@@ -8,11 +8,12 @@ const LINKS = [
   { to: "/Projects", label: "Projects" },
   { to: "/Skills", label: "Skills" },
   { to: "/Education", label: "Education" },
+  { to: "/Contact", label: "Contact" },
 ];
 
 function linkClass(isActive) {
-  return `inline-flex min-h-11 items-center text-sm transition duration-200 hover:text-cyan-400 ${
-    isActive ? "text-cyan-400" : "text-gray-300"
+  return `inline-flex min-h-11 items-center text-sm transition duration-200 hover:text-[#ffab65] ${
+    isActive ? "text-[#ffab65]" : "text-gray-300"
   }`;
 }
 
@@ -38,7 +39,7 @@ export default function NavBar() {
       >
         <NavLink
           to="/"
-          className="text-xl font-semibold tracking-wide transition duration-200 hover:text-cyan-400"
+          className="text-xl font-semibold tracking-wide transition duration-200 hover:text-[#ffab65]"
         >
           Dion Machado
         </NavLink>
@@ -54,12 +55,6 @@ export default function NavBar() {
               {link.label}
             </NavLink>
           ))}
-          <NavLink
-            to="/Contact"
-            className="inline-flex min-h-11 items-center rounded-full border border-cyan-400/50 px-5 py-2 text-sm text-cyan-400 transition duration-200 hover:bg-cyan-400 hover:text-[#070B14]"
-          >
-            Contact
-          </NavLink>
         </div>
 
         <button
